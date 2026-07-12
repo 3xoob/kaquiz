@@ -1,0 +1,389 @@
+swagger: "2.0"
+info:
+  title: Friend Tracker API
+  description: API for tracking friends' locations and managing friend requests
+  version: "1.0.0"
+host: example.com
+basePath: /api
+schemes:
+  - http
+  - https
+consumes:
+  - application/json
+produces:
+  - application/json
+securityDefinitions:
+  Bearer:
+    type: apiKey
+    in: header
+    name: Authorization
+paths:
+  /auth:
+    post:
+      summary: Login or create user
+      description: Legacy auth endpoint. Logs in existing user with email/password or creates one if not found.
+      parameters:
+        - name: body
+          in: body
+          required: true
+          schema:
+            type: object
+            properties:
+              email:
+                type: string
+              password:
+                type: string
+              name:
+                type: string
+      responses:
+        200:
+          description: Access token for the user
+          schema:
+            type: object
+            properties:
+              access_token:
+                type: string
+        400:
+          description: Invalid body
+        401:
+          description: Invalid credentials
+        500:
+          description: Internal server error
+
+  /auth/login:
+    post:
+      summary: Login user
+      description: Login existing user via email/password or Google id_token.
+      parameters:
+        - name: body
+          in: body
+          required: true
+          schema:
+            type: object
+            properties:
+              email:
+                type: string
+              password:
+                type: string
+              id_token:
+                type: string
+      responses:
+        200:
+          description: Access token for the user
+          schema:
+            type: object
+            properties:
+              access_token:
+                type: string
+        400:
+          description: Invalid request body
+        401:
+          description: Invalid credentials
+        404:
+          description: User not found
+        500:
+          description: Internal server error
+
+  /auth/signup:
+    post:
+      summary: Sign up user
+      description: Create a new user via name/email/password or Google id_token.
+      parameters:
+        - name: body
+          in: body
+          required: true
+          schema:
+            type: object
+            properties:
+              name:
+                type: string
+              email:
+                type: string
+              password:
+                type: string
+              id_token:
+                type: string
+      responses:
+        200:
+          description: Access token for the new user
+          schema:
+            type: object
+            properties:
+              access_token:
+                type: string
+        400:
+          description: Invalid request body
+        409:
+          description: User already exists
+        500:
+          description: Internal server error
+
+  /users:
+    put:
+      summary: Update user profile
+      security:
+        - Bearer: []
+      parameters:
+        - name: body
+          in: body
+          required: true
+          schema:
+            type: object
+            properties:
+              avatar:
+                type: string
+              name:
+                type: string
+      responses:
+        200:
+          description: Updated user
+          schema:
+            type: object
+            properties:
+              id:
+                type: integer
+              name:
+                type: string
+              avatar:
+                type: string
+              email:
+                type: string
+        401:
+          description: Unauthorized request
+        500:
+          description: Internal server error
+
+  /users/search:
+    get:
+      summary: Search user by email
+      security:
+        - Bearer: []
+      parameters:
+        - name: email
+          in: query
+          required: true
+          type: string
+      responses:
+        200:
+          description: User found
+          schema:
+            type: object
+            properties:
+              id:
+                type: integer
+              name:
+                type: string
+              avatar:
+                type: string
+              email:
+                type: string
+        400:
+          description: Missing email query
+        401:
+          description: Unauthorized request
+        404:
+          description: User not found
+
+  /locations:
+    post:
+      summary: Submit user location
+      security:
+        - Bearer: []
+      parameters:
+        - name: body
+          in: body
+          required: true
+          schema:
+            type: object
+            properties:
+              latitude:
+                type: number
+              longitude:
+                type: number
+              accuracy:
+                type: number
+      responses:
+        200:
+          description: Location updated successfully
+        400:
+          description: Invalid body
+        401:
+          description: Unauthorized request
+        500:
+          description: Internal server error
+
+  /invites/{user_id}:
+    post:
+      summary: Send invite to user
+      security:
+        - Bearer: []
+      parameters:
+        - name: user_id
+          in: path
+          required: true
+          type: integer
+      responses:
+        200:
+          description: Invitation sent
+        400:
+          description: Invalid invite request
+        401:
+          description: Unauthorized request
+        404:
+          description: User not found
+        500:
+          description: Internal server error
+
+    get:
+      summary: Get incoming and outgoing invites
+      security:
+        - Bearer: []
+      parameters:
+        - name: user_id
+          in: path
+          required: true
+          type: integer
+      responses:
+        200:
+          description: Invite list
+          schema:
+            type: object
+            properties:
+              incoming:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: integer
+                    sender:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                        name:
+                          type: string
+                        avatar:
+                          type: string
+                    created_at:
+                      type: string
+                      format: date-time
+              outgoing:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: integer
+                    recipient:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                        name:
+                          type: string
+                        avatar:
+                          type: string
+                    created_at:
+                      type: string
+                      format: date-time
+        401:
+          description: Unauthorized request
+        500:
+          description: Internal server error
+
+  /invites/{user_id}/accept:
+    post:
+      summary: Accept invite from user
+      security:
+        - Bearer: []
+      parameters:
+        - name: user_id
+          in: path
+          required: true
+          type: integer
+      responses:
+        200:
+          description: Invitation accepted
+        401:
+          description: Unauthorized request
+        404:
+          description: Invitation not found
+        500:
+          description: Internal server error
+
+  /invites/{user_id}/decline:
+    post:
+      summary: Decline invite from user
+      security:
+        - Bearer: []
+      parameters:
+        - name: user_id
+          in: path
+          required: true
+          type: integer
+      responses:
+        200:
+          description: Invitation declined
+        401:
+          description: Unauthorized request
+        404:
+          description: Invitation not found
+        500:
+          description: Internal server error
+
+  /friends:
+    get:
+      summary: Get friends and last locations
+      security:
+        - Bearer: []
+      responses:
+        200:
+          description: Friends list
+          schema:
+            type: array
+            items:
+              type: object
+              properties:
+                id:
+                  type: integer
+                name:
+                  type: string
+                avatar:
+                  type: string
+                location:
+                  type: object
+                  properties:
+                    latitude:
+                      type: number
+                    longitude:
+                      type: number
+                    accuracy:
+                      type: number
+                    timestamp:
+                      type: string
+                      format: date-time
+        401:
+          description: Unauthorized request
+        500:
+          description: Internal server error
+
+  /friends/{id}:
+    delete:
+      summary: Delete friend
+      security:
+        - Bearer: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          type: integer
+      responses:
+        200:
+          description: Friend deleted
+        401:
+          description: Unauthorized request
+        400:
+          description: Invalid id
+        500:
+          description: Internal server error
